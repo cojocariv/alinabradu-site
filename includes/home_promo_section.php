@@ -22,7 +22,7 @@ $homePromo = homePromoVideoConfig();
             playsinline
             disablepictureinpicture
             disableremoteplayback
-            preload="auto"
+            preload="metadata"
             poster="<?= e($homePromo['poster']) ?>"
             aria-label="Video promoțional — voucher cadou și reducere pentru profesori"
           ></video>

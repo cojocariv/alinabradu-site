@@ -81,14 +81,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $seo = [
-    'title' => 'Contact - Alina Bradu',
-    'description' => 'Contactează fabrica de broderie Alina Bradu: email, telefon, adresă în Chișinău, program. Trimite-ne un mesaj din formular.',
+    'title' => 'Contact și magazine Alina Bradu în Chișinău (UNIC, Gemeni, Zorile)',
+    'description' => 'Magazinele Alina Bradu în Chișinău: CC UNIC, CC Gemeni, CC Zorile și showroom-ul de pe str. Ștefan cel Mare 126. Telefon 068 693 056, program și hartă.',
 ];
 $stores = require __DIR__ . '/../config/stores.php';
 require_once __DIR__ . '/../config/google_maps.php';
 $storesJson = json_encode($stores, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 $contactPagePhoto = 'https://alinabradupozestorage.blob.core.windows.net/poze/photo_2026-05-12_17-15-59.jpg';
 require __DIR__ . '/../includes/header.php';
+
+// Date structurate LocalBusiness (ClothingStore) pentru fiecare magazin — ajută la apariția în Google Maps / căutări locale.
+$storeSchemas = [];
+foreach ($stores as $store) {
+    $isShowroom = $store['id'] === 'showroom';
+    $isRomania = str_contains((string) $store['address'], 'România');
+    $storeSchema = [
+        '@type' => 'ClothingStore',
+        '@id' => siteUrl() . '/contact#store-' . $store['id'],
+        'name' => str_contains((string) $store['name'], 'Alina Bradu') ? str_replace(['„', '”'], '', (string) $store['name']) : 'Alina Bradu — ' . $store['name'],
+        'image' => 'https://alinabradupozestorage.blob.core.windows.net/poze/Rectangle-1-5.png',
+        'url' => absoluteUrl('/contact'),
+        'telephone' => SITE_PHONE_TEL,
+        'priceRange' => '$$',
+        'address' => [
+            '@type' => 'PostalAddress',
+            'streetAddress' => (string) ($store['street'] ?? $store['address']),
+            'addressLocality' => $store['city'],
+            'addressCountry' => $isRomania ? 'RO' : 'MD',
+        ],
+        'geo' => [
+            '@type' => 'GeoCoordinates',
+            'latitude' => $store['lat'],
+            'longitude' => $store['lng'],
+        ],
+        'hasMap' => 'https://www.google.com/maps/search/?api=1&query=' . $store['lat'] . ',' . $store['lng'],
+        'parentOrganization' => ['@id' => siteUrl() . '/#organization'],
+    ];
+    if (preg_match('/MD-(\d+)/', (string) $store['address'], $zip)) {
+        $storeSchema['address']['postalCode'] = 'MD-' . $zip[1];
+    }
+    if ($isShowroom) {
+        $storeSchema['openingHoursSpecification'] = [
+            ['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], 'opens' => '09:00', 'closes' => '19:00'],
+            ['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => ['Saturday', 'Sunday'], 'opens' => '09:00', 'closes' => '17:00'],
+        ];
+    }
+    $storeSchemas[] = $storeSchema;
+}
+echo jsonLdScript(['@context' => 'https://schema.org', '@graph' => $storeSchemas]);
+echo jsonLdScript(breadcrumbSchema([['Acasă', '/'], ['Contact', '/contact']]));
 ?>
 
 <script type="application/json" id="contact-stores-data"><?= $storesJson ?></script>
@@ -169,7 +210,9 @@ require __DIR__ . '/../includes/header.php';
     <div class="space-y-8">
       <figure class="contact-page__photo-wrap rounded-xl overflow-hidden border border-zinc-200 bg-zinc-100 shadow-sm">
         <img
-          src="<?= e($contactPagePhoto) ?>"
+          src="<?= e(imageUrl($contactPagePhoto, 960)) ?>"
+          srcset="<?= e(imageSrcset($contactPagePhoto, [480, 720, 960])) ?>"
+          sizes="(min-width: 1024px) 480px, 100vw"
           alt="Adrese magazine Alina Bradu: CC UNIC etaj 1, CC GEMENI etaj 2, CC ZORILE etaj 2; showroom str. Ștefan cel Mare 126; Brașov, str. Republicii 1."
           class="contact-page__photo"
           width="900"

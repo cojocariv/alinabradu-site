@@ -2,14 +2,60 @@
 declare(strict_types=1);
 $headerOverlay = $headerOverlay ?? false;
 $bodyClass = $bodyClass ?? '';
-$headPreloadVideo = $headPreloadVideo ?? '';
+$headPreloadImage = $headPreloadImage ?? '';
 $seo = mergeSeo($seo ?? []);
+if (!defined('SITE_PHONE_TEL')) {
+    require_once __DIR__ . '/../config/contact.php';
+}
+// Canonical: implicit pagina curentă fără parametri (?sort=, ?q= …), pe domeniul principal.
+$seoCanonical = (string) ($seo['canonical'] ?? absoluteUrl('/' . routePath()));
+$seoRobots = (string) ($seo['robots'] ?? 'index, follow, max-image-preview:large');
+$seoImage = cleanImageUrl((string) $seo['image']);
+$seoTitle = (string) $seo['title'];
+$seoDescription = (string) $seo['description'];
 $orgSchema = [
     '@context' => 'https://schema.org',
-    '@type' => 'Organization',
-    'name' => 'Alina Bradu',
-    'url' => (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost'),
-    'logo' => 'https://alinabradupozestorage.blob.core.windows.net/poze/image-2-1.png',
+    '@graph' => [
+        [
+            '@type' => 'Organization',
+            '@id' => siteUrl() . '/#organization',
+            'name' => 'Alina Bradu',
+            'alternateName' => 'Alina Bradu Embroidery',
+            'url' => siteUrl() . '/',
+            'logo' => 'https://alinabradupozestorage.blob.core.windows.net/poze/image-2-1.png',
+            'image' => 'https://alinabradupozestorage.blob.core.windows.net/poze/Rectangle-1-5.png',
+            'description' => 'Brand moldovenesc de modă cu broderie tradițională: rochii, ii, bluze și cămăși brodate, create în Chișinău.',
+            'email' => SITE_EMAIL,
+            'telephone' => SITE_PHONE_TEL,
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => 'str. Ștefan cel Mare și Sfânt 126',
+                'addressLocality' => 'Chișinău',
+                'addressCountry' => 'MD',
+            ],
+            'sameAs' => [
+                'https://www.facebook.com/AlinaBraduEmbroidery',
+                'https://www.instagram.com/alinabradu.brand',
+                'https://www.pinterest.com/AlinaBraduEmbroidery/',
+            ],
+        ],
+        [
+            '@type' => 'WebSite',
+            '@id' => siteUrl() . '/#website',
+            'url' => siteUrl() . '/',
+            'name' => 'Alina Bradu',
+            'inLanguage' => 'ro-MD',
+            'publisher' => ['@id' => siteUrl() . '/#organization'],
+            'potentialAction' => [
+                '@type' => 'SearchAction',
+                'target' => [
+                    '@type' => 'EntryPoint',
+                    'urlTemplate' => absoluteUrl('/magazin') . '?q={search_term_string}',
+                ],
+                'query-input' => 'required name=search_term_string',
+            ],
+        ],
+    ],
 ];
 ?>
 <!doctype html>
@@ -17,54 +63,48 @@ $orgSchema = [
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <?php if ($headPreloadVideo !== ''): ?>
+  <title><?= e($seoTitle) ?></title>
+  <meta name="description" content="<?= e($seoDescription) ?>">
+  <meta name="robots" content="<?= e($seoRobots) ?>">
+  <?php if ($seoCanonical !== ''): ?>
+  <link rel="canonical" href="<?= e($seoCanonical) ?>">
+  <?php endif; ?>
   <link rel="preconnect" href="https://alinabradupozestorage.blob.core.windows.net" crossorigin>
-  <link rel="dns-prefetch" href="//alinabradupozestorage.blob.core.windows.net">
-  <link rel="preload" href="<?= e($headPreloadVideo) ?>" as="video" type="video/mp4" fetchpriority="high">
+  <link rel="preload" href="<?= e(url('/assets/fonts/jost-latin-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="<?= e(url('/assets/fonts/cormorant-garamond-latin-500-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+  <?php if ($headPreloadImage !== ''): ?>
+  <link rel="preload" as="image" href="<?= e($headPreloadImage) ?>" fetchpriority="high">
   <?php endif; ?>
   <link rel="icon" type="image/png" href="https://alinabradupozestorage.blob.core.windows.net/poze/favicon.png">
   <link rel="apple-touch-icon" href="https://alinabradupozestorage.blob.core.windows.net/poze/favicon.png">
-  <title><?= e($seo['title']) ?></title>
-  <meta name="description" content="<?= e($seo['description']) ?>">
-  <meta name="keywords" content="<?= e($seo['keywords']) ?>">
-  <meta property="og:title" content="<?= e($seo['title']) ?>">
-  <meta property="og:description" content="<?= e($seo['description']) ?>">
-  <meta property="og:image" content="<?= e($seo['image']) ?>">
-  <meta property="og:type" content="<?= e($seo['type']) ?>">
-  <meta property="og:url" content="<?= e((isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . url('/' . routePath())) ?>">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            cream: '#FBF6EE',
-            gold: '#C9A96E',
-            ink: '#1A1410',
-            'ink-soft': '#3D342C',
-            'ink-muted': '#6B5F54',
-            'gold-light': '#E8DCC4'
-          },
-          fontFamily: {
-            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-            sans: ['Jost', 'system-ui', 'sans-serif']
-          },
-          letterSpacing: {
-            boutique: '0.18em'
-          }
-        }
-      }
-    }
-  </script>
+  <meta name="theme-color" content="#1A1410">
+  <meta property="og:site_name" content="Alina Bradu">
+  <meta property="og:locale" content="ro_MD">
+  <meta property="og:title" content="<?= e($seoTitle) ?>">
+  <meta property="og:description" content="<?= e($seoDescription) ?>">
+  <meta property="og:image" content="<?= e($seoImage) ?>">
+  <meta property="og:image:alt" content="<?= e($seoTitle) ?>">
+  <meta property="og:type" content="<?= e((string) $seo['type']) ?>">
+  <meta property="og:url" content="<?= e($seoCanonical !== '' ? $seoCanonical : absoluteUrl('/' . routePath())) ?>">
+  <?php if (!empty($seo['price'])): ?>
+  <meta property="product:price:amount" content="<?= e(number_format((float) $seo['price'], 2, '.', '')) ?>">
+  <meta property="product:price:currency" content="MDL">
+  <?php endif; ?>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<?= e($seoTitle) ?>">
+  <meta name="twitter:description" content="<?= e($seoDescription) ?>">
+  <meta name="twitter:image" content="<?= e($seoImage) ?>">
+  <link rel="stylesheet" href="<?= e(url('/assets/css/fonts.css')) ?>?v=1">
   <link rel="stylesheet" href="<?= e(url('/assets/css/custom.css')) ?>?v=28">
+  <link rel="stylesheet" href="<?= e(url('/assets/css/tailwind.css')) ?>?v=1">
   <script>document.documentElement.classList.add('js');</script>
-  <script type="application/ld+json"><?= json_encode($orgSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+  <?= jsonLdScript($orgSchema) ?>
 </head>
 <body class="bg-cream text-ink font-sans antialiased<?= $bodyClass !== '' ? ' ' . e($bodyClass) : '' ?>" data-chat-track-url="<?= e(url('/api/chat-contact')) ?>">
   <header class="site-header <?= $headerOverlay ? 'site-header--overlay' : 'site-header--solid' ?>">
     <div class="max-w-7xl mx-auto px-4 md:px-6 py-3.5 flex items-center justify-between gap-3">
       <a href="<?= e(url('/')) ?>" class="site-header__logo shrink-0">
-        <img src="https://alinabradupozestorage.blob.core.windows.net/poze/image-2-1.png" alt="Alina Bradu" class="h-12 md:h-14 w-auto" loading="lazy">
+        <img src="https://alinabradupozestorage.blob.core.windows.net/poze/image-2-1.png" alt="Alina Bradu" class="h-12 md:h-14 w-auto" decoding="async">
       </a>
       <div class="flex items-center gap-2 md:gap-5">
         <nav class="header-nav hidden md:flex items-center gap-7 uppercase tracking-boutique font-medium" aria-label="Meniu principal">

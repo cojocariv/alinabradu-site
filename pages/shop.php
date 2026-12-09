@@ -150,15 +150,21 @@ if (isset($_GET['partial']) && $_GET['partial'] === '1') {
     exit;
 }
 
+$shopHasFilters = $selectedCategories !== [] || $selectedSubSlugs !== [] || $selectedSizes !== [] || $selectedSort !== '' || $searchQuery !== '';
 $seo = [
-    'title' => 'Magazin - Rochii și bluze tradiționale',
-    'description' => 'Magazin online Alina Bradu: rochii tradiționale, bluze și fuste premium cu motive etnice.',
+    'title' => 'Magazin online: rochii, ii și cămăși brodate tradiționale | Alina Bradu',
+    'description' => 'Catalogul Alina Bradu: rochii tradiționale, ii, bluze, fuste și cămăși bărbătești cu broderie moldovenească. Comandă online, livrare în Moldova și magazine în Chișinău.',
+    // Paginile cu filtre/sortare/căutare nu se indexează (conținut duplicat), dar linkurile lor se urmăresc.
+    'canonical' => absoluteUrl('/magazin') . (!$shopHasFilters && $shopPage > 1 ? '?page=' . $shopPage : ''),
 ];
+if ($shopHasFilters) {
+    $seo['robots'] = 'noindex, follow';
+}
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="max-w-7xl mx-auto px-4 md:px-6 py-10 md:py-12">
   <p class="text-[0.65rem] uppercase tracking-boutique text-gold font-medium mb-2">Colecții</p>
-  <h1 class="font-serif text-4xl md:text-5xl text-ink mb-8 font-medium tracking-tight">Shop</h1>
+  <h1 class="font-serif text-4xl md:text-5xl text-ink mb-8 font-medium tracking-tight">Magazin</h1>
 
   <?php if ($shopLoadError !== null): ?>
     <p class="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">Listă temporar indisponibilă (<?= e($shopLoadError) ?>). Încearcă reîncărcarea paginii.</p>
@@ -286,13 +292,13 @@ require __DIR__ . '/../includes/header.php';
 
       <?php if ($hasMoreProducts): ?>
         <div id="shopLoadMoreWrap" class="mt-12 text-center">
-          <button
-            type="button"
+          <a
+            href="<?= e($shopPageUrl($shopNextPage)) ?>"
             id="shopLoadMore"
             class="btn btn--outline"
             data-next-page="<?= (int) $shopNextPage ?>"
             data-fallback-url="<?= e($shopPageUrl($shopNextPage)) ?>"
-          >Arată mai multe</button>
+          >Arată mai multe</a>
         </div>
       <?php elseif ($totalProducts === 0): ?>
         <p class="mt-10 text-center text-ink-muted">Niciun produs nu corespunde căutării sau filtrelor selectate.</p>
@@ -352,16 +358,19 @@ require __DIR__ . '/../includes/header.php';
     const shopBaseUrl = <?= json_encode(url('/magazin'), JSON_THROW_ON_ERROR) ?>;
 
     if (loadMoreBtn && productGrid) {
-      loadMoreBtn.addEventListener("click", async function () {
+      loadMoreBtn.addEventListener("click", async function (event) {
+        // Linkul real (?page=N) rămâne pentru Google și fără JS; aici încărcăm produsele fără reîncărcarea paginii.
+        event.preventDefault();
         const nextPage = parseInt(loadMoreBtn.dataset.nextPage || "2", 10);
-        if (!nextPage || loadMoreBtn.disabled) return;
+        if (!nextPage || loadMoreBtn.dataset.loading === "1") return;
 
         const params = new URLSearchParams(window.location.search);
         params.set("page", String(nextPage));
         params.set("partial", "1");
 
         const label = loadMoreBtn.textContent;
-        loadMoreBtn.disabled = true;
+        loadMoreBtn.dataset.loading = "1";
+        loadMoreBtn.setAttribute("aria-busy", "true");
         loadMoreBtn.textContent = "Se încarcă…";
 
         try {
@@ -387,6 +396,7 @@ require __DIR__ . '/../includes/header.php';
             fbParams.set("page", String(data.nextPage));
             fallback.search = fbParams.toString();
             loadMoreBtn.dataset.fallbackUrl = fallback.pathname + fallback.search;
+            loadMoreBtn.href = fallback.pathname + fallback.search;
           } else if (loadMoreWrap) {
             loadMoreWrap.remove();
           }
@@ -395,7 +405,8 @@ require __DIR__ . '/../includes/header.php';
           return;
         } finally {
           if (loadMoreBtn.isConnected) {
-            loadMoreBtn.disabled = false;
+            loadMoreBtn.dataset.loading = "";
+            loadMoreBtn.removeAttribute("aria-busy");
             loadMoreBtn.textContent = label;
           }
         }

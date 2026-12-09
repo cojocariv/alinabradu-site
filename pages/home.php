@@ -11,11 +11,16 @@ $featuredProduct = $products[0] ?? null;
 $gridProducts = count($products) > 1 ? array_slice($products, 1) : [];
 require_once __DIR__ . '/../includes/home_hero_config.php';
 $heroVideo = homeHeroVideoConfig();
-$headPreloadVideo = $heroVideo['mp4'];
+$heroPoster = $heroVideo['poster'] !== '' ? imageUrl($heroVideo['poster'], 1280) : '';
+$headPreloadImage = $heroPoster;
 $seo = [
-    'title' => 'Alina Bradu — Creație cu accent',
-    'description' => 'Modă moldovenească de autor: broderie artizanală, colecții boutique și piese care îmbină tradiția cu eleganța contemporană.',
+    'title' => 'Alina Bradu — Rochii și ii brodate tradiționale, Chișinău',
+    'description' => 'Modă moldovenească de autor: rochii, ii și cămăși cu broderie artizanală. Comandă online sau vizitează magazinele Alina Bradu din Chișinău.',
+    'canonical' => absoluteUrl('/'),
 ];
+if (trim((string) ($_GET['q'] ?? '')) !== '') {
+    $seo['robots'] = 'noindex, follow';
+}
 $homeSearchQuery = trim((string) ($_GET['q'] ?? ''));
 if (mb_strlen($homeSearchQuery) > 120) {
     $homeSearchQuery = mb_substr($homeSearchQuery, 0, 120);
@@ -29,13 +34,14 @@ require __DIR__ . '/../includes/header.php';
       <video
         class="home-hero__video-native"
         src="<?= e($heroVideo['mp4']) ?>"
+        <?php if ($heroPoster !== ''): ?>poster="<?= e($heroPoster) ?>"<?php endif; ?>
         autoplay
         muted
         loop
         playsinline
         disablepictureinpicture
         disableremoteplayback
-        preload="auto"
+        preload="metadata"
         aria-hidden="true"
       ></video>
     </div>
@@ -134,7 +140,8 @@ require __DIR__ . '/../includes/header.php';
       <?php if ($featuredProduct): ?>
       <article class="home-products__card home-products__card--featured card-hover">
         <a href="<?= e(url('/produs/' . $featuredProduct['slug'])) ?>" class="home-products__media">
-          <img src="<?= e(ProductModel::getPrimaryImageUrl($featuredProduct)) ?>" alt="<?= e($featuredProduct['name']) ?>" class="home-products__img" fetchpriority="high">
+          <?php $featuredImg = ProductModel::getPrimaryImageUrl($featuredProduct); ?>
+          <img src="<?= e(imageUrl($featuredImg, 720)) ?>" srcset="<?= e(imageSrcset($featuredImg, [480, 720, 960])) ?>" sizes="(min-width: 1024px) 440px, (min-width: 640px) 50vw, 100vw" alt="<?= e($featuredProduct['name']) ?>" class="home-products__img" loading="lazy" decoding="async">
         </a>
         <div class="home-products__body">
           <span class="home-products__badge">Piesă evidențiată</span>
@@ -147,7 +154,8 @@ require __DIR__ . '/../includes/header.php';
       <?php foreach ($gridProducts as $product): ?>
       <article class="home-products__card card-hover">
         <a href="<?= e(url('/produs/' . $product['slug'])) ?>" class="home-products__media">
-          <img src="<?= e(ProductModel::getPrimaryImageUrl($product)) ?>" alt="<?= e($product['name']) ?>" class="home-products__img" loading="lazy">
+          <?php $gridImg = ProductModel::getPrimaryImageUrl($product); ?>
+          <img src="<?= e(imageUrl($gridImg, 360)) ?>" srcset="<?= e(imageSrcset($gridImg, [240, 360, 480])) ?>" sizes="(min-width: 1024px) 200px, 50vw" alt="<?= e($product['name']) ?>" class="home-products__img" loading="lazy" decoding="async">
         </a>
         <div class="home-products__body">
           <p class="home-products__name product-name"><?= e($product['name']) ?></p>

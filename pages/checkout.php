@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$seo = ['title' => 'Checkout - Alina Bradu'];
+$seo = ['title' => 'Checkout - Alina Bradu', 'robots' => 'noindex, follow'];
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="max-w-3xl mx-auto px-4 py-10">

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/helpers.php';
 
 class AboutGalleryModel
 {
@@ -9,7 +10,7 @@ class AboutGalleryModel
     {
         $sql = 'SELECT image_url FROM about_gallery_images WHERE is_active = 1 ORDER BY sort_order ASC, id ASC';
         $rows = getDbConnection()->query($sql)->fetchAll(PDO::FETCH_COLUMN);
-        return array_values(array_filter(array_map('strval', $rows)));
+        return array_values(array_filter(array_map(static fn($u): string => cleanImageUrl((string) $u), $rows)));
     }
 
     public static function allForAdmin(): array
