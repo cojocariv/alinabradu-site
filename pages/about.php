@@ -3,11 +3,10 @@ declare(strict_types=1);
 
 $headerOverlay = true;
 $seo = [
-    'title' => 'Despre noi - Alina Bradu',
-    'description' => 'Povestea fabricii de broderie Alina Bradu: tradiție, feminitate și eleganță contemporană.',
+    'title' => 'Despre noi — fabrica de broderie Alina Bradu, Chișinău',
+    'description' => 'Povestea Alina Bradu: peste 15 ani de broderie tradițională moldovenească, transformată în modă contemporană. Fabrica și showroom-ul din Chișinău.',
 ];
 $aboutPageVideoUrl = 'https://alinabradupozestorage.blob.core.windows.net/poze/bunici-web.mp4';
-$headPreloadVideo = $aboutPageVideoUrl;
 require __DIR__ . '/../includes/header.php';
 ?>
 <div class="about-page">
@@ -21,7 +20,7 @@ require __DIR__ . '/../includes/header.php';
       playsinline
       disablepictureinpicture
       disableremoteplayback
-      preload="auto"
+      preload="metadata"
       aria-hidden="true"
     ></video>
     <div class="about-page__scrim"></div>

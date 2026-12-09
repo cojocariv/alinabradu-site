@@ -10,7 +10,7 @@ $productImages = [];
 if ($product) {
     $productImages = ProductModel::getImageUrls((int) $product['id']);
     if (empty($productImages)) {
-        $productImages = [(string) $product['image']];
+        $productImages = [cleanImageUrl((string) $product['image'])];
     }
 }
 if (!$product) {
@@ -47,12 +47,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $similar = ProductModel::similar((int) $product['id'], $product['category']);
+$productCategorySlug = (string) ($product['category_slug'] ?? '');
+$productCategoryConfig = categorySeoConfig()[$productCategorySlug] ?? null;
+$productCategoryName = $productCategoryConfig['name'] ?? (string) $product['category'];
+$productPrice = (float) $product['price'];
+$seoDescriptionSuffix = 'Comandă online sau în magazinele din Chișinău.';
+$seoDescriptionText = metaDescription((string) $product['description'], 155 - mb_strlen($seoDescriptionSuffix) - 1);
 $seo = [
-    'title' => $product['name'] . ' - Alina Bradu',
-    'description' => mb_substr(strip_tags((string) $product['description']), 0, 150),
+    'title' => $product['name'] . ($productPrice > 0 ? ' — ' . formatPrice($productPrice) : '') . ' | Alina Bradu',
+    'description' => trim($seoDescriptionText . ' ' . $seoDescriptionSuffix),
     'type' => 'product',
-    'image' => $productImages[0] ?? $product['image'],
+    'image' => $productImages[0] ?? cleanImageUrl((string) $product['image']),
+    'canonical' => absoluteUrl('/produs/' . $product['slug']),
+    'price' => $productPrice > 0 ? $productPrice : null,
 ];
+$productMainImage = (string) ($productImages[0] ?? '');
+$headPreloadImage = $productMainImage !== '' ? imageUrl($productMainImage, 960) : '';
 require __DIR__ . '/../includes/header.php';
 $inStockProduct = (int) ($product['in_stock'] ?? 1) === 1;
 $orderMessage = productOrderMessage(
@@ -67,32 +77,65 @@ $chatProductId = (int) $product['id'];
 $chatProductSlug = (string) $product['slug'];
 $chatProductName = (string) $product['name'];
 $offerAvailability = $inStockProduct ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder';
+$productUrl = absoluteUrl('/produs/' . $product['slug']);
 $productSchema = [
     '@context' => 'https://schema.org',
     '@type' => 'Product',
+    '@id' => $productUrl . '#product',
     'name' => $product['name'],
-    'description' => $product['description'],
+    'description' => trim(strip_tags((string) $product['description'])),
     'image' => $productImages,
-    'offers' => [
-        '@type' => 'Offer',
-        'priceCurrency' => 'MDL',
-        'price' => (float) $product['price'],
-        'availability' => $offerAvailability,
-    ],
+    'sku' => 'AB-' . (int) $product['id'],
+    'url' => $productUrl,
+    'category' => $productCategoryName,
+    'brand' => ['@type' => 'Brand', 'name' => 'Alina Bradu'],
+    'manufacturer' => ['@id' => siteUrl() . '/#organization'],
 ];
+if ($productPrice > 0) {
+    $productSchema['offers'] = [
+        '@type' => 'Offer',
+        'url' => $productUrl,
+        'priceCurrency' => 'MDL',
+        'price' => number_format($productPrice, 2, '.', ''),
+        'priceValidUntil' => date('Y-12-31'),
+        'availability' => $offerAvailability,
+        'itemCondition' => 'https://schema.org/NewCondition',
+        'seller' => ['@id' => siteUrl() . '/#organization'],
+    ];
+}
+$productSizes = array_values(array_filter(array_map('trim', explode(',', (string) $product['size']))));
+if ($productSizes !== []) {
+    $productSchema['size'] = $productSizes;
+}
+$productBreadcrumb = [['Acasă', '/'], ['Magazin', '/magazin']];
+if ($productCategoryConfig !== null) {
+    $productBreadcrumb[] = [$productCategoryName, categoryPath($productCategorySlug)];
+}
+$productBreadcrumb[] = [(string) $product['name'], '/produs/' . $product['slug']];
 ?>
-<script type="application/ld+json"><?= json_encode($productSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+<?= jsonLdScript($productSchema) ?>
+<?= jsonLdScript(breadcrumbSchema($productBreadcrumb)) ?>
+<nav class="max-w-7xl mx-auto px-4 pt-6 text-sm text-ink-muted" aria-label="Breadcrumb">
+  <?php foreach ($productBreadcrumb as $i => [$crumbName, $crumbPath]): ?>
+    <?php if ($i > 0): ?><span aria-hidden="true"> / </span><?php endif; ?>
+    <?php if ($i < count($productBreadcrumb) - 1): ?>
+      <a href="<?= e(url($crumbPath)) ?>" class="hover:text-gold"><?= e($crumbName) ?></a>
+    <?php else: ?>
+      <span aria-current="page"><?= e($crumbName) ?></span>
+    <?php endif; ?>
+  <?php endforeach; ?>
+</nav>
 <section class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-2 gap-10">
   <div>
     <div class="space-y-3">
       <div class="rounded-lg bg-[#fffaf2] border border-[#eadfc9] p-3">
-        <img id="product-main-img" src="<?= e($productImages[0]) ?>" alt="<?= e($product['name']) ?>" class="w-full rounded-lg object-contain max-h-[min(80vh,680px)]" loading="eager">
+        <img id="product-main-img" src="<?= e(imageUrl($productMainImage, 960)) ?>" srcset="<?= e(imageSrcset($productMainImage, [480, 720, 960, 1280])) ?>" sizes="(min-width: 768px) 600px, 100vw" alt="<?= e($product['name']) ?>" class="w-full rounded-lg object-contain max-h-[min(80vh,680px)]" fetchpriority="high">
       </div>
       <?php if (count($productImages) > 1): ?>
         <div class="flex flex-wrap gap-2 justify-center">
           <?php foreach ($productImages as $i => $imgUrl): ?>
-            <button type="button" class="product-thumb border-2 rounded overflow-hidden w-20 h-20 bg-[#fff6ea] shrink-0 <?= $i === 0 ? 'border-gold' : 'border-transparent opacity-80 hover:opacity-100' ?>" data-src="<?= e($imgUrl) ?>" aria-label="Imagine <?= $i + 1 ?>">
-              <img src="<?= e($imgUrl) ?>" alt="" class="w-full h-full object-contain p-1 bg-[#fff6ea]">
+            <button type="button" class="product-thumb border-2 rounded overflow-hidden w-20 h-20 bg-[#fff6ea] shrink-0 <?= $i === 0 ? 'border-gold' : 'border-transparent opacity-80 hover:opacity-100' ?>" data-src="<?= e(imageUrl($imgUrl, 960)) ?>" data-srcset="<?= e(imageSrcset($imgUrl, [480, 720, 960, 1280])) ?>" aria-label="Imagine <?= $i + 1 ?>: <?= e($product['name']) ?>">
+              <img src="<?= e(imageUrl($imgUrl, 240)) ?>" alt="" class="w-full h-full object-contain p-1 bg-[#fff6ea]" width="80" height="80" loading="lazy" decoding="async">
             </button>
           <?php endforeach; ?>
         </div>
@@ -168,7 +211,8 @@ $productSchema = [
   <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
     <?php foreach ($similar as $item): ?>
       <a href="<?= e(url('/produs/' . $item['slug'])) ?>" class="bg-white rounded shadow-sm overflow-hidden card-hover">
-        <img src="<?= e($item['image']) ?>" alt="<?= e($item['name']) ?>" class="h-56 w-full object-cover" loading="lazy">
+        <?php $similarImg = ProductModel::getPrimaryImageUrl($item); ?>
+        <img src="<?= e(imageUrl($similarImg, 480)) ?>" srcset="<?= e(imageSrcset($similarImg, [360, 480, 720])) ?>" sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" alt="<?= e($item['name']) ?>" class="h-56 w-full object-cover" loading="lazy" decoding="async">
         <div class="p-3">
           <p class="product-name"><?= e($item['name']) ?></p>
           <p class="text-gold font-semibold"><?= e(formatPrice((float) $item['price'])) ?></p>
@@ -185,7 +229,10 @@ $productSchema = [
   document.querySelectorAll('.product-thumb').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var src = btn.getAttribute('data-src');
-      if (src) main.src = src;
+      if (src) {
+        main.srcset = btn.getAttribute('data-srcset') || '';
+        main.src = src;
+      }
       document.querySelectorAll('.product-thumb').forEach(function (b) {
         var active = b === btn;
         b.classList.toggle('border-gold', active);

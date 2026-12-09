@@ -29,11 +29,13 @@ function hasResolutionInName(blobPath) {
 function loadSasUrl() {
   const env = process.env.AZURE_STORAGE_SAS_URL;
   if (env) return env.trim();
-  const cfg = path.join(path.dirname(fileURLToPath(import.meta.url)), '../config/azure_storage.php');
-  const text = fs.readFileSync(cfg, 'utf8');
-  const m = text.match(/define\s*\(\s*['"]AZURE_STORAGE_SAS_URL['"]\s*,\s*['"]([^'"]+)['"]/);
-  if (m) return m[1];
-  throw new Error('Setează AZURE_STORAGE_SAS_URL sau păstrează SAS în config/azure_storage.php');
+  const cfg = path.join(path.dirname(fileURLToPath(import.meta.url)), '../config/azure_storage.local.php');
+  if (fs.existsSync(cfg)) {
+    const text = fs.readFileSync(cfg, 'utf8');
+    const m = text.match(/define\s*\(\s*['"]AZURE_STORAGE_SAS_URL['"]\s*,\s*['"]([^'"]+)['"]/);
+    if (m) return m[1];
+  }
+  throw new Error('Setează AZURE_STORAGE_SAS_URL sau creează config/azure_storage.local.php');
 }
 
 function parseSas(sasUrl) {

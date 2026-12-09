@@ -7,7 +7,7 @@ declare(strict_types=1);
     <p id="cookie-consent-desc" class="cookie-consent__text">
       Folosim cookie-uri <strong>strict necesare</strong> pentru coș și memorarea preferinței tale.
       Cu acordul tău explicit (conform <?= e(PRIVACY_LAW_SHORT) ?>), activăm servicii funcționale:
-      fonturi Google, hartă contact, înregistrare click WhatsApp/Viber.
+      hartă contact, înregistrare click WhatsApp/Viber.
       Poți accepta toate, refuza cele opționale sau citi
       <a href="<?= e(url('/politica-cookies')) ?>">Politica cookies</a> și
       <a href="<?= e(url('/politica-confidentialitate')) ?>">Politica de confidențialitate</a>.

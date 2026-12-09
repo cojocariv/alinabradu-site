@@ -21,7 +21,7 @@ foreach ($cart as $item) {
     $total += ((float) $item['price'] * (int) $item['qty']);
 }
 
-$seo = ['title' => 'Coș - Alina Bradu'];
+$seo = ['title' => 'Coș - Alina Bradu', 'robots' => 'noindex, follow'];
 require __DIR__ . '/../includes/header.php';
 ?>
 <section class="max-w-5xl mx-auto px-4 py-10">

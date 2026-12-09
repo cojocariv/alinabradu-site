@@ -1,11 +1,21 @@
   </main>
   <footer class="site-footer">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-14 grid md:grid-cols-2 gap-10">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-14 grid md:grid-cols-3 gap-10">
       <div>
         <a href="<?= e(url('/')) ?>" class="inline-block mb-4">
           <img src="https://alinabradupozestorage.blob.core.windows.net/poze/image-2-1.png" alt="Alina Bradu" class="h-9 md:h-10 w-auto opacity-95" loading="lazy">
         </a>
         <p class="site-footer__tagline font-serif italic text-cream/80 text-lg leading-snug max-w-xs">Fabrica de broderie inspirat din portul tradițional moldovenesc.</p>
+      </div>
+      <div>
+        <h3 class="site-footer__heading">Colecții</h3>
+        <ul class="site-footer__links">
+          <?php foreach (categorySeoConfig() as $footerCategorySlug => $footerCategory): ?>
+            <?php if ($footerCategorySlug === 'home-decor' || $footerCategorySlug === 'copii') { continue; } ?>
+            <li><a href="<?= e(url(categoryPath($footerCategorySlug))) ?>"><?= e($footerCategory['name']) ?></a></li>
+          <?php endforeach; ?>
+          <li><a href="<?= e(url('/contact')) ?>">Magazine în Chișinău</a></li>
+        </ul>
       </div>
       <div>
         <h3 class="site-footer__heading">Navigare</h3>
@@ -99,7 +109,7 @@
   </button>
   <?php require __DIR__ . '/cookie_consent.php'; ?>
   <link rel="stylesheet" href="<?= e(url('/assets/css/product-names.css')) ?>?v=2">
-  <script src="<?= e(url('/assets/js/cookie-consent.js')) ?>?v=1"></script>
+  <script src="<?= e(url('/assets/js/cookie-consent.js')) ?>?v=2"></script>
   <script src="<?= e(url('/assets/js/app.js')) ?>?v=10"></script>
 </body>
 </html>

@@ -1,5 +1,12 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /cos
+Disallow: /checkout
+Disallow: /viber-comanda
+Disallow: /api/
+Disallow: /mail-diagnose
+Disallow: /produs.php
+Disallow: /*?*partial=1
 
-Sitemap: sitemap.xml
+Sitemap: https://alinabradu.com/sitemap.xml

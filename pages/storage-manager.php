@@ -270,7 +270,7 @@ declare(strict_types=1);
     <p class="hint">
         Dacă încărcarea sau ștergerea eșuează, verifică în Azure Portal → Storage → CORS: originea
         <code>https://new.alinabradu.com</code> trebuie să aibă permisiuni GET, PUT, DELETE, HEAD, OPTIONS.
-        SAS-ul din <code>config/azure_storage.php</code> trebuie să includă permisiunile <code>racwdl</code> (read, add, create, write, delete, list).
+        SAS-ul (variabila <code>AZURE_STORAGE_SAS_URL</code> sau <code>config/azure_storage.local.php</code>) trebuie să includă permisiunile <code>racwdl</code> (read, add, create, write, delete, list).
     </p>
 
     <script>
@@ -372,7 +372,8 @@ declare(strict_types=1);
 
         function blobPublicUrl(name) {
             const path = name.split("/").map(encodeURIComponent).join("/");
-            return baseUrl + "/" + path + "?" + sasToken;
+            // Containerul are citire publică: link-urile copiate NU includ token-ul SAS (care permite și ștergere).
+            return baseUrl + "/" + path;
         }
 
         function getSelectedUrlsInOrder() {

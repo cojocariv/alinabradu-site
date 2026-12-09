@@ -394,7 +394,7 @@ class ProductModel
         $stmt->bindValue(':id', $productId, PDO::PARAM_INT);
         $stmt->execute();
         $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
-        return array_values(array_filter(array_map('strval', $rows)));
+        return array_values(array_filter(array_map(static fn($u): string => cleanImageUrl((string) $u), $rows)));
     }
 
     public static function getPrimaryImageUrl(array $product): string
@@ -403,7 +403,7 @@ class ProductModel
         if (!empty($urls)) {
             return $urls[0];
         }
-        return (string) $product['image'];
+        return cleanImageUrl((string) $product['image']);
     }
 
     public static function replaceImages(int $productId, array $urls): void

@@ -34,7 +34,6 @@ require __DIR__ . '/../includes/legal_page_start.php';
 <h3 class="font-semibold text-ink mt-4 mb-1">Funcționale / preferințe — cu consimțământ</h3>
 <p>Activate doar dacă apeși „Accept toate” în banner (art. 6 alin. (1) lit. a — consimțământ).</p>
 <ul class="list-disc pl-5 space-y-1">
-  <li><strong>Google Fonts</strong> — fonturi tipografice (Google LLC, posibil SUA).</li>
   <li><strong>Google Maps API</strong> — hartă interactivă pe pagina Contact.</li>
   <li><strong>Leaflet / OpenStreetMap</strong> — hartă alternativă (dacă Maps nu e disponibil).</li>
   <li><strong>Tracking chat</strong> — înregistrare click WhatsApp/Viber (canal, pagină, produs, IP).</li>
@@ -48,7 +47,7 @@ require __DIR__ . '/../includes/legal_page_start.php';
 <ul class="list-disc pl-5 space-y-1">
   <li>La prima vizită: banner cu <strong>Accept toate</strong> sau <strong>Doar necesare</strong> (refuzul este la fel de ușor ca acceptul).</li>
   <li>Oricând: linkul <strong>Setări cookies</strong> din footer.</li>
-  <li>Retragerea consimțământului oprește tracking-ul chat și încărcarea hărții/fonturilor la vizitele viitoare; cookie-urile existente pot fi șterse din browser.</li>
+  <li>Retragerea consimțământului oprește tracking-ul chat și încărcarea hărții la vizitele viitoare; cookie-urile existente pot fi șterse din browser.</li>
 </ul>
 
 <h2 class="font-serif text-xl text-ink mt-8 mb-2">5. Browser</h2>

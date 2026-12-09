@@ -1,0 +1,3 @@
+<?php
+// Copiază ca config/azure_storage.local.php pe server (NU îl urca în git) și pune SAS-ul NOU, regenerat în Azure.
+define('AZURE_STORAGE_SAS_URL', 'https://alinabradupozestorage.blob.core.windows.net/poze?sp=racwdl&st=...&se=...&sv=...&sr=c&sig=...');

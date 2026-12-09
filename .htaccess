@@ -1,8 +1,30 @@
 RewriteEngine On
 
+# Foldere interne: nu se servesc public (scripturi, SQL, jurnale, configurări).
+RewriteRule ^(tools|sql|logs|config|includes|models|pages)(/|$) - [F,L,NC]
+RewriteRule ^cache/ - [F,L,NC]
+
 # Gestionare poze: vechiul produs.html → autentificare PHP
 RewriteRule ^produs\.html$ produs.php [L,QSA]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [L,QSA]
+
+# Compresie text (HTML, CSS, JS, XML, SVG)
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/xml application/javascript application/json image/svg+xml
+</IfModule>
+
+# Cache în browser pentru fișiere statice. CSS/JS au ?v=N în URL, deci la schimbare se descarcă versiunea nouă.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>

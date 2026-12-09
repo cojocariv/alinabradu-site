@@ -75,30 +75,41 @@ if (preg_match('#^admin/produse/(\d+)$#', $path, $adm)) {
 }
 
 if ($path === 'mail-diagnose') {
+    adminRequireLogin();
     require __DIR__ . '/pages/mail-diagnose.php';
     exit;
 }
 
 if ($path === 'sitemap.xml') {
     header('Content-Type: application/xml; charset=utf-8');
-    $host = (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-    $staticUrls = [
-        url('/'),
-        url('/magazin'),
-        url('/despre-noi'),
-        url('/contact'),
-        url('/politica-confidentialitate'),
-        url('/politica-cookies'),
-        url('/cerere-date-personale'),
+    header('X-Robots-Tag: noindex');
+    $sitemapUrls = [
+        ['/', 'daily', '1.0', null],
+        ['/magazin', 'daily', '0.9', null],
+        ['/despre-noi', 'monthly', '0.6', null],
+        ['/contact', 'monthly', '0.7', null],
+        ['/politica-confidentialitate', 'yearly', '0.2', null],
+        ['/politica-cookies', 'yearly', '0.2', null],
     ];
-    $products = ProductModel::filter();
-    echo '<?xml version="1.0" encoding="UTF-8"?>';
-    echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-    foreach ($staticUrls as $staticUrl) {
-        echo '<url><loc>' . e($host . $staticUrl) . '</loc><changefreq>weekly</changefreq></url>';
+    try {
+        foreach (array_keys(categorySeoConfig()) as $categorySlug) {
+            if (ProductModel::byCategorySlug($categorySlug) !== []) {
+                $sitemapUrls[] = [categoryPath($categorySlug), 'weekly', '0.8', null];
+            }
+        }
+        foreach (ProductModel::filter() as $product) {
+            $lastmod = !empty($product['created_at']) ? date('Y-m-d', (int) strtotime((string) $product['created_at'])) : null;
+            $sitemapUrls[] = ['/produs/' . $product['slug'], 'weekly', '0.8', $lastmod];
+        }
+    } catch (Throwable $e) {
+        // Fără bază de date, sitemap-ul conține măcar paginile statice.
     }
-    foreach ($products as $product) {
-        echo '<url><loc>' . e($host . url('/produs/' . $product['slug'])) . '</loc><changefreq>weekly</changefreq></url>';
+    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+    echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    foreach ($sitemapUrls as [$sitemapPath, $changefreq, $priority, $lastmod]) {
+        echo '  <url><loc>' . e(absoluteUrl($sitemapPath)) . '</loc>'
+            . ($lastmod ? '<lastmod>' . e($lastmod) . '</lastmod>' : '')
+            . '<changefreq>' . $changefreq . '</changefreq><priority>' . $priority . '</priority></url>' . "\n";
     }
     echo '</urlset>';
     exit;
@@ -112,7 +123,6 @@ $routes = [
     'cos' => __DIR__ . '/pages/cart.php',
     'checkout' => __DIR__ . '/pages/checkout.php',
     'viber-comanda' => __DIR__ . '/pages/viber_order.php',
-    'test' => __DIR__ . '/pages/test.php',
     'politica-confidentialitate' => __DIR__ . '/pages/privacy.php',
     'politica-cookies' => __DIR__ . '/pages/cookies.php',
     'cerere-date-personale' => __DIR__ . '/pages/data_subject_request.php',
@@ -132,17 +142,29 @@ if (preg_match('#^produs/([a-z0-9-]+)$#', $path, $matches)) {
 
 if (preg_match('#^([a-z0-9-]+)/([a-z0-9-]+)$#', $path, $matches)) {
     $routeParams['category'] = $matches[1];
+    foreach (categorySeoConfig() as $categorySlug => $categoryConfig) {
+        if ($matches[1] === $categoryConfig['path']) {
+            $routeParams['category'] = $categorySlug;
+        }
+    }
     $routeParams['subcategory'] = $matches[2];
     require __DIR__ . '/pages/categories.php';
     exit;
 }
 
 if (preg_match('#^([a-z0-9-]+)$#', $path, $matches)) {
-    $allowed = ['bluze', 'fuste', 'home-decor', 'rochii'];
-    if (in_array($matches[1], $allowed, true)) {
-        $routeParams['category'] = $matches[1];
-        require __DIR__ . '/pages/categories.php';
-        exit;
+    // Categorii: calea curată (ex. /imbracaminte-barbati) sau slug-ul din baza de date.
+    foreach (categorySeoConfig() as $categorySlug => $categoryConfig) {
+        if ($matches[1] === $categoryConfig['path']) {
+            $routeParams['category'] = $categorySlug;
+            require __DIR__ . '/pages/categories.php';
+            exit;
+        }
+        if ($matches[1] === $categorySlug) {
+            // Slug vechi, fără diacritice (ex. /mbrcminte-brbai) → redirect permanent la calea curată.
+            header('Location: ' . url(categoryPath($categorySlug)), true, 301);
+            exit;
+        }
     }
 }
 
